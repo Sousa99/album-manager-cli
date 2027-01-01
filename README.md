@@ -203,3 +203,21 @@ and release process details.
   updates auto-merge once required branch checks pass (configure repository auto-merge
   and branch protection on `main` after the first CI run).
 - **pre-commit** mirrors the local Ruff and mypy checks and runs pytest on pre-push.
+
+### NAS auto-update
+
+`scripts/album-manager-cli-updater.sh` pulls the latest GitHub release onto a Synology
+NAS. Release builds include a `checksums.txt`; the updater verifies the `.tar.gz`,
+installs runtime dependencies with uv into a versioned directory, smoke-tests all
+entrypoints, and atomically switches `album-manager-cli-current` to the new version.
+The last 3 versions are kept for rollback.
+
+The NAS setup uses `uv` in the updater user's home and a daily Synology Task Scheduler
+job running:
+
+```bash
+/bin/bash /volume1/homes/docinho.framboesa/Scripts/album-manager-cli-updater.sh
+```
+
+Logs are written next to the script in `album-manager-cli-updater.log`, and the
+installed release is recorded in `.album-manager-cli.installed-release`.

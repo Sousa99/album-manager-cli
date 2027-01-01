@@ -48,6 +48,9 @@ jobs:
       - name: Build Project
         run: uv build
 
+      - name: Generate Checksums
+        run: cd dist && sha256sum *.whl *.tar.gz > checksums.txt
+
       - name: Upload to GitHub Release Assets
         uses: python-semantic-release/publish-action@v9.21.1
         if: steps.release.outputs.released == 'true'
