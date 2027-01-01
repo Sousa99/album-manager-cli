@@ -117,6 +117,7 @@ CHECK_LINE=$(awk -v asset="$ASSET_NAME" '
   {
     name = $2
     sub(/^\*/, "", name)
+    sub(/^\.\//, "", name)
     if (name == asset) {
       print
       exit
