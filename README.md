@@ -185,5 +185,5 @@ Install the local hooks once with:
 uv run pre-commit install
 ```
 
-Pull requests run the quality checks, and pushes to `main` run them before the release workflow. Automated Dependency Updates are configured through Dependabot.
+Pull requests run the quality checks, and pushes to `main` run them before the release workflow. Automated dependency updates are configured through Dependabot, with non-major updates auto-merging once required checks pass (requires repository auto-merge enabled and `main` branch protection).
 
