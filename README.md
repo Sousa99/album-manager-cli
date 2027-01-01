@@ -1,189 +1,205 @@
 # Album Manager CLI
 
-Welcome to Album Manager CLI 🎉
+[![CI](https://github.com/Sousa99/album-manager-cli/actions/workflows/push_main.workflow.yml/badge.svg?branch=main)](https://github.com/Sousa99/album-manager-cli/actions/workflows/push_main.workflow.yml)
+[![Release](https://img.shields.io/github/v/release/Sousa99/album-manager-cli)](https://github.com/Sousa99/album-manager-cli/releases)
+[![Python](https://img.shields.io/badge/python-3.13+-blue)](https://www.python.org/)
+[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+[![License](https://img.shields.io/github/license/Sousa99/album-manager-cli)](LICENSE)
 
-This project offers a sleek set of scripts to manage and organize your photo albums stored locally. Whether you need to split folders of images into organized albums by date, or you’re just tired of scrolling aimlessly through chaotic directories — Album Manager CLI is here to save the day.
+Command-line tools to organize photo and video collections by date, merge them into a
+year-based archive, and avoid duplicate copies using a persistent content-hash ledger.
 
----
+## Contents
 
-## 📚 Table of Contents
-1. [Motivation](#-motivation)
-2. [Project Setup](#️-project-setup)
-3. [Scripts Currently Developed](#-scripts-currently-developed)
-    - [Group Assets - Non Interactive](#groups-assets---non-interactive)
-    - [Organize Assets By Year - Non Interactive](#organize-assets-by-year---non-interactive)
-    - [Backfill Ledger - Non Interactive](#backfill-ledger---non-interactive)
-    - [Analyze Manifest - Non Interactive](#analyze-manifest---non-interactive)
-4. [Continuous Integration / Development](
-  #-continuous-integration--development)
+- [How it works](#how-it-works)
+- [Requirements](#requirements)
+- [Setup](#setup)
+- [Recommended workflow](#recommended-workflow)
+- [Commands](#commands)
+  - [Group assets](#group-assets)
+  - [Backfill ledger](#backfill-ledger)
+  - [Organize assets by year](#organize-assets-by-year)
+  - [Analyze manifest](#analyze-manifest)
+- [Safety and output](#safety-and-output)
+- [Development](#development)
+- [CI, releases and automation](#ci-releases-and-automation)
 
----
+## How it works
 
-## 🚀 Motivation
-Managing photo albums can be a hassle. Do you have images dumped into one folder, named cryptically as IMG_XXXX.jpg with no rhyme or reason? You’re not alone. Album Manager CLI was created to tame that chaos—making it effortless to sort photos into albums using dates, while also letting you name albums on the go.  
-Goodbye, photo mess; hello, organized bliss!
+The CLI is intentionally split into small non-interactive steps:
 
-## 🛠️ Project Setup
-Ready to get started? Here’s how you can set up Album Manager CLI on your local machine.  
-Follow these steps to get everything up and running:
+1. **Group assets** reads a messy source folder and copies media into day folders named
+   `YYYY.MM.DD`, based on photo EXIF data or video metadata.
+2. **Organize assets by year** takes an already grouped folder and merges it into a
+   configurable year hierarchy: `<destination>/YYYY/YYYY.MM.DD/`.
+3. **Backfill ledger** computes hashes for media that already exists, so future runs
+   know what is already in an archive.
+4. **Analyze manifest** verifies that a previous copy operation completed correctly by
+   comparing each source/destination pair.
 
-1. Clone the Repository  
-  Start by cloning this repository to your local system using git.
+All copy operations are non-destructive: source files are never moved or deleted.
 
-  ```bash
-  git clone https://github.com/your-username/album-manager-cli.git
-  cd album-manager-cli
-  ```
+## Requirements
 
-2. Ensure Python 3.13 is Installed  
-  Make sure you have Python 3.13 installed. The project uses uv to manage the Python version and dependencies.
+- Python 3.13+
+- [uv](https://docs.astral.sh/uv/)
+- `ffmpeg` and `ffprobe` available on `PATH` for video metadata inspection
 
-3. Install uv  
-  uv is used for dependency management and environments. You can install uv via the official installer:
-
-  ```bash
-  curl -LsSf https://astral.sh/uv/install.sh | sh
-  ```
-
-  Alternatively, refer to the [uv Documentation](https://docs.astral.sh/uv/) for platform-specific instructions.
-
-4. Install Project Dependencies  
-  Use uv to create the virtual environment and install all dependencies from `uv.lock`:
-
-  ```bash
-  uv sync
-  ```
-
-  Run commands inside the managed environment with `uv run`, for example:
-
-  ```bash
-  uv run python -m src.entrypoints.group_assets_non_interactive ./test-data ./test-data-grouped
-  uv run pytest
-  uv run ruff check .
-  uv run mypy .
-  ```
-
-## 📜 Scripts Currently Developed
-The following section describes the various scripts which have been developed so far.  
-In the future we expect for further scripts to be developed as needs arise.
-
-
-### Groups Assets - Non Interactive
-
-A command-line Python script to recursively organize images and videos from a source directory into date-based albums in a destination folder. It preserves the original media and logs a detailed manifest of all operations performed.
-
-#### What it Does?
-This script automates the task of organizing your media files by grouping images and videos based on their metadata dates (e.g., EXIF date for photos or file creation date for videos), and copying them into folders named after those dates.  
-This is especially useful for organizing large photo or video dumps, like those exported from phones or cloud storage.
-
-##### Key Features
-- 📂 **Recursive Scan**: Searches through all subdirectories for media files.
-- 🖼️ **Image & Video Support**: Handles both photos and videos.
-- 📅 **Date Grouping**: Automatically sorts files into folders based on their date.
-- 📋 **Manifest Generation**: Outputs a manifest.json file with a detailed log of the copied files.
-- ✅ **Non-destructive**: Does not modify or remove the original files.
-- 📊 **Progress Tracking**: Uses tqdm for clean progress bars in the terminal.
-- 🪵 **Colorful Logging**: Logs steps and debug info using loguru.
-
-#### Usage Example
-```bash
-python -m src.entrypoints.group_assets_non_interactive .\test-data\ .\test-data-grouped\    
-```
-
-#### Output Example
-- **Folder structure** with the various assets **organized**:
-  ```
-  2023-08-14/
-      IMG_001.jpg
-      VID_001.mp4
-  2023-08-15/
-      IMG_002.jpg
-  manifest.json
-  ```
-- A structured **log of all file transfers**, for auditing or rollback purposes: `manifest.json`
-
-The script keeps a persistent content-hash ledger at `<write>/ledger.json` (override with
-`--ledger`). Assets whose content was already registered are reported as repeats and are
-not copied again.
-
-### Organize Assets By Year - Non Interactive
-
-Merges day-grouped folders (`YYYY.MM.DD`) into a configurable destination root using a
-plain year/date hierarchy:
-
-```
-<write>/YYYY/YYYY.MM.DD/<filename>_AM_000N.<ext>
-```
-
-The destination is configurable, so you can validate against a staging folder first and
-later switch it to the real `Photo Album` share. Existing files are never overwritten and
-the persistent ledger avoids duplicate copies across runs.
-
-#### Usage Example
-```bash
-python -m src.entrypoints.organize_assets_non_interactive ./staged-albums ./safeguard-root
-python -m src.entrypoints.organize_assets_non_interactive ./staged-albums "/Volumes/.../Photo Album"
-```
-
-### Backfill Ledger - Non Interactive
-
-Computes and stores content hashes for media that already exists in a folder, so future
-runs can detect duplicates against it.
-
-#### Usage Example
-```bash
-python -m src.entrypoints.backfill_ledger_non_interactive "/Volumes/.../Photo Album"
-```
-
-By default, staging/recycle/system folders such as `_*`, `#recycle`, and `@eaDir` are
-skipped. The ledger defaults to `<root>/ledger.json` and can be overridden with
-`--ledger`.
-
-### Analyze Manifest - Non-Interactive
-
-A command-line Python script that reads a manifest file and verifies whether all the file copy operations it describes were successfully completed.  
-It checks if each destination file is identical to its corresponding source file.
-
-#### What it Does?
-This script is designed to validate the integrity of a previously executed file-copy operation, such as one carried out by a media-organizing script like **Group Assets - Non-Interactive**.
-
-It takes a `manifest.json` file as input (containing paths for source and destination files) and compares each pair to detect any discrepancies—ensuring the destination files were copied correctly and match the original ones bit-for-bit.
-
-##### Key Features
-- 🧾 **Manifest Analysis**: Reads and processes manifest.json files generated by asset-organizing scripts.
-- 🧪 **File Comparison**: Verifies each file pair using a byte-level comparison.
-- ❗ **Discrepancy Detection**: Logs any mismatched files with clear source/destination paths.
-- 📊 **Progress Tracking**: Uses tqdm to show progress bars while processing.
-- 🪵 **Colorful Logging**: Uses loguru for readable, leveled logging in the terminal.
-
-#### Usage Example
-```bash
-python -m src.entrypoints.analyze_non_interactive ./test-data-grouped/manifest.json
-```
-
-#### Output Example
-If discrepancies are found:
-```
-[   ERROR   ] 	File with discrepancies found:
-[   ERROR   ] 	- source: /original/path/image1.jpg
-[   ERROR   ] 	- destination: /organized/path/image1
-```
-
-## 🔧 Continuous Integration / Development
-
-### Code Quality Validation
-This project ensures high code quality and adherence to best practices using:
-- uv for dependency management and reproducible environments 📦
-- Ruff for linting and formatting 🧹
-- Mypy in strict mode for static type checking 🧐
-- Pytest with coverage for unit tests 🧪
-- pre-commit for local Ruff, mypy, and pytest hooks before committing 🪝
-
-Install the local hooks once with:
+## Setup
 
 ```bash
+git clone https://github.com/Sousa99/album-manager-cli.git
+cd album-manager-cli
+uv sync
+```
+
+Run commands inside the managed environment with `uv run`:
+
+```bash
+uv run python -m src.entrypoints.group_assets_non_interactive --help
+```
+
+## Recommended workflow
+
+For a new dump of photos:
+
+```bash
+# 1. One-time: index the archive that already exists
+uv run python -m src.entrypoints.backfill_ledger_non_interactive /path/to/archive
+
+# 2. Split the new dump into day folders in a staging location
+uv run python -m src.entrypoints.group_assets_non_interactive \
+  /path/to/new-dump /path/to/staging
+
+# 3. Validate the merge into a safeguard folder first
+uv run python -m src.entrypoints.organize_assets_non_interactive \
+  /path/to/staging /path/to/safeguard
+
+# 4. Once satisfied, organize into the real archive
+uv run python -m src.entrypoints.organize_assets_non_interactive \
+  /path/to/staging /path/to/Photo\ Album
+```
+
+The destination for steps 3/4 is configurable, and each destination keeps its own
+`ledger.json` unless `--ledger` is provided.
+
+## Commands
+
+### Group assets
+
+Recursively scans a source directory and copies images and videos into date folders.
+
+```bash
+uv run python -m src.entrypoints.group_assets_non_interactive <read> <write>
+```
+
+Options:
+
+- `--ledger PATH` — persistent ledger path (default: `<write>/ledger.json`)
+
+Output layout:
+
+```text
+<write>/
+  2023.08.14/
+    IMG_001_AM_0001.jpg
+    VID_001_AM_0001.mp4
+  2023.08.15/
+    IMG_002_AM_0001.jpg
+  ledger.json
+  manifest_20250818_143012.json
+```
+
+- Repeated content is detected by SHA-256 hash across all albums and skipped.
+- Same filename with different content receives the next version suffix, e.g. `_AM_0002`.
+- A timestamped manifest records copied assets and repeats for auditing.
+
+### Backfill ledger
+
+Indexes existing media files by content hash into a ledger.
+
+```bash
+uv run python -m src.entrypoints.backfill_ledger_non_interactive <root>
+```
+
+Options:
+
+- `--ledger PATH` — ledger path (default: `<root>/ledger.json`)
+
+By default, staging/system directories (`_*`, `#recycle`, `@eaDir`, hidden folders) and
+non-media files are skipped. Re-running is safe and reports already-known assets.
+
+### Organize assets by year
+
+Reads day-grouped media from a staged folder and writes plain year/date folders into a
+configurable destination root:
+
+```text
+<write>/YYYY/YYYY.MM.DD/<original-name>_AM_000N.<ext>
+```
+
+```bash
+uv run python -m src.entrypoints.organize_assets_non_interactive <read> <write>
+```
+
+Options:
+
+- `--ledger PATH` — ledger path (default: `<write>/ledger.json`)
+
+Behavior:
+
+- Existing destination files are never overwritten.
+- Identical content already present in the destination is skipped.
+- Conflicting filenames get the next free `_AM_000N` version.
+- Files not under a date-named folder fall back to metadata-based date grouping.
+
+### Analyze manifest
+
+Verifies that every copy recorded in a manifest matches bit-for-bit.
+
+```bash
+uv run python -m src.entrypoints.analyze_manifest_non_interactive <manifest>
+```
+
+The command logs discrepancies and unmatched errors, then prints a summary with counts
+and elapsed time.
+
+## Safety and output
+
+- All commands are non-destructive and only copy files.
+- Destination files are never overwritten; path collisions are checked against both the
+  ledger and the filesystem.
+- Progress bars include live copied/skipped/known counters.
+- Every run finishes with a summary showing counts, bytes processed and elapsed time.
+- Generated metadata files: `ledger.json` and `manifest_yyyyMMdd_HHmmss.json`.
+
+## Development
+
+```bash
+uv sync
 uv run pre-commit install
 ```
 
-Pull requests run the quality checks, and pushes to `main` run them before the release workflow. Automated dependency updates are configured through Dependabot, with non-major updates auto-merging once required checks pass (requires repository auto-merge enabled and `main` branch protection).
+Quality commands:
 
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy .
+uv run pytest
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for commit conventions, pull request expectations
+and release process details.
+
+## CI, releases and automation
+
+- **Pull requests** run Ruff lint/format, strict mypy and pytest with coverage.
+- **Pushes to `main`** run the same quality gates, then trigger the release workflow.
+- **Releases** use Python Semantic Release with Conventional Commits. The workflow
+  updates `pyproject.toml`, regenerates `CHANGELOG.md`, creates the version tag and
+  GitHub release, builds the distribution with `uv build`, and uploads artifacts.
+- **Dependabot** opens grouped updates for uv dependencies and GitHub Actions. Non-major
+  updates auto-merge once required branch checks pass (configure repository auto-merge
+  and branch protection on `main` after the first CI run).
+- **pre-commit** mirrors the local Ruff and mypy checks and runs pytest on pre-push.

@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a reproducible problem with the CLI
+labels:
+  - bug
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include command(s) and folder structure details.
+      placeholder: |
+        1. Run ...
+        2. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, uv version and relevant tool versions.
+      placeholder: macOS ..., Python 3.13.x, uv 0.12.x
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or manifests
+      description: Paste relevant output (remove private paths or personal data).
+      render: shell
+    validations:
+      required: false
