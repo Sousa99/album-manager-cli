@@ -68,6 +68,9 @@ show_missing = true
 
 [tool.semantic_release]
 version_toml = ["pyproject.toml:project.version"]
+allow_zero_version = true
+build_command = "uv lock && uv build && cd dist && sha256sum ./*.whl ./*.tar.gz > checksums.txt"
+assets = ["uv.lock"]
 
 [tool.semantic_release.branches.main]
 match = "(main|master)"
