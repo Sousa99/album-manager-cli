@@ -11,6 +11,8 @@ This project offers a sleek set of scripts to manage and organize your photo alb
 2. [Project Setup](#️-project-setup)
 3. [Scripts Currently Developed](#-scripts-currently-developed)
     - [Group Assets - Non Interactive](#groups-assets---non-interactive)
+    - [Organize Assets By Year - Non Interactive](#organize-assets-by-year---non-interactive)
+    - [Backfill Ledger - Non Interactive](#backfill-ledger---non-interactive)
     - [Analyze Manifest - Non Interactive](#analyze-manifest---non-interactive)
 4. [Continuous Integration / Development](
   #-continuous-integration--development)
@@ -92,6 +94,43 @@ python -m src.entrypoints.group_assets_non_interactive .\test-data\ .\test-data-
   manifest.json
   ```
 - A structured **log of all file transfers**, for auditing or rollback purposes: `manifest.json`
+
+The script keeps a persistent content-hash ledger at `<write>/ledger.json` (override with
+`--ledger`). Assets whose content was already registered are reported as repeats and are
+not copied again.
+
+### Organize Assets By Year - Non Interactive
+
+Merges day-grouped folders (`YYYY.MM.DD`) into a configurable destination root using a
+plain year/date hierarchy:
+
+```
+<write>/YYYY/YYYY.MM.DD/<filename>_AM_000N.<ext>
+```
+
+The destination is configurable, so you can validate against a staging folder first and
+later switch it to the real `Photo Album` share. Existing files are never overwritten and
+the persistent ledger avoids duplicate copies across runs.
+
+#### Usage Example
+```bash
+python -m src.entrypoints.organize_assets_non_interactive ./staged-albums ./safeguard-root
+python -m src.entrypoints.organize_assets_non_interactive ./staged-albums "/Volumes/.../Photo Album"
+```
+
+### Backfill Ledger - Non Interactive
+
+Computes and stores content hashes for media that already exists in a folder, so future
+runs can detect duplicates against it.
+
+#### Usage Example
+```bash
+python -m src.entrypoints.backfill_ledger_non_interactive "/Volumes/.../Photo Album"
+```
+
+By default, staging/recycle/system folders such as `_*`, `#recycle`, and `@eaDir` are
+skipped. The ledger defaults to `<root>/ledger.json` and can be overridden with
+`--ledger`.
 
 ### Analyze Manifest - Non-Interactive
 
