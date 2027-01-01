@@ -61,6 +61,7 @@ command -v tar >/dev/null 2>&1 || fail "tar not found"
 command -v sha256sum >/dev/null 2>&1 || fail "sha256sum not found"
 
 mkdir -p "$INSTALL_ROOT"
+cd "$INSTALL_ROOT"
 
 if ! mkdir "$LOCK_DIR" 2>/dev/null; then
   fail "Another updater run is already in progress"
