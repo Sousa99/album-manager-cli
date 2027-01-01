@@ -6,6 +6,13 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
+concurrency:
+  group: main-release
+  cancel-in-progress: false
+
 jobs:
   run-code-quality:
     name: 🐍 Branch Quality Validation
@@ -18,7 +25,7 @@ jobs:
     uses: ./.github/workflows/aux_release.yml
     with:
       module: .
-    needs: 
+    needs:
       - run-code-quality
     permissions:
       contents: write

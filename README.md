@@ -177,6 +177,13 @@ This project ensures high code quality and adherence to best practices using:
 - Ruff for linting and formatting 🧹
 - Mypy in strict mode for static type checking 🧐
 - Pytest with coverage for unit tests 🧪
+- pre-commit for local Ruff, mypy, and pytest hooks before committing 🪝
 
-On every push to the main branch, automated checks run to validate code quality, catching errors before they become problems. This keeps the project clean, maintainable, and less likely to break your heart (or codebase).
+Install the local hooks once with:
+
+```bash
+uv run pre-commit install
+```
+
+Pull requests run the quality checks, and pushes to `main` run them before the release workflow. Automated Dependency Updates are configured through Dependabot.
 

@@ -1,0 +1,21 @@
+name: Pull Request
+run-name: 🔍 Pull Request Checks
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run-code-quality:
+    name: 🐍 Branch Quality Validation
+    uses: ./.github/workflows/aux_code_quality.yml
+    with:
+      module: .
