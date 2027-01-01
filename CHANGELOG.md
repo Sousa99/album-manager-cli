@@ -1,6 +1,43 @@
 # CHANGELOG
 
 
+## v0.8.0 (2027-01-01)
+
+### Chores
+
+- Switch to uv and standardize quality tooling
+  ([`4f5ad59`](https://github.com/Sousa99/album-manager-cli/commit/4f5ad59c0e32b82010904127ba3591662bd48095))
+
+### Continuous Integration
+
+- Add PR checks, Dependabot and pre-commit hooks
+  ([`692b108`](https://github.com/Sousa99/album-manager-cli/commit/692b108ad7e7d0bb76a1750e23586c37afea0173))
+
+- Auto-merge non-major Dependabot updates
+  ([`eaa5939`](https://github.com/Sousa99/album-manager-cli/commit/eaa593940627c1720c27b0689e5696a5b843753f))
+
+- Pin setup-uv action tag
+  ([`f82822b`](https://github.com/Sousa99/album-manager-cli/commit/f82822b0103b2c60497de250b845dcad784eadc4))
+
+### Documentation
+
+- Improve GitHub documentation and release automation
+  ([`6fd5286`](https://github.com/Sousa99/album-manager-cli/commit/6fd5286b093ea64a2e7bfdca1f856ad409637c22))
+
+### Features
+
+- Add NAS release updater and checksums
+  ([`6f2a8a9`](https://github.com/Sousa99/album-manager-cli/commit/6f2a8a97cb30e3f8a8e26ecfede1bf16a9f475d7))
+
+- Add persistent ledger and year-based organization
+  ([`0f8aa1b`](https://github.com/Sousa99/album-manager-cli/commit/0f8aa1bf21c9412500fdb33a4c130c0a7606bf83))
+
+### Refactoring
+
+- Share logging, progress stats and analysis summary
+  ([`7a6f82b`](https://github.com/Sousa99/album-manager-cli/commit/7a6f82bc429e02a7a7d1884feab9c32f2a2fe6cb))
+
+
 ## v0.7.1 (2025-09-15)
 
 ### Bug Fixes
