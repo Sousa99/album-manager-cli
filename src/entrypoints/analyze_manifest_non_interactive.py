@@ -70,9 +70,7 @@ def main() -> None:
                 file_destination_path = Path(asset.destination)
 
                 try:
-                    identical = files_are_identical(
-                        file_source_path, file_destination_path
-                    )
+                    identical = files_are_identical(file_source_path, file_destination_path)
                 except OSError as error:
                     stats.errors += 1
                     logger.error("\tFile could not be compared:")

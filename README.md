@@ -35,26 +35,33 @@ Follow these steps to get everything up and running:
   cd album-manager-cli
   ```
 
-2. Ensure Python 3.8 is Installed  
-  Make sure you have Python 3.8 installed. If not, you can grab it from [python.org]().
+2. Ensure Python 3.13 is Installed  
+  Make sure you have Python 3.13 installed. The project uses uv to manage the Python version and dependencies.
 
-3. Install Poetry  
-  Poetry is used for managing dependencies and environments. You can install Poetry via the official installer:
+3. Install uv  
+  uv is used for dependency management and environments. You can install uv via the official installer:
 
   ```bash
-  curl -sSL https://install.python-poetry.org | python3 -
+  curl -LsSf https://astral.sh/uv/install.sh | sh
   ```
 
-  Alternatively, refer to the [Poetry Documentation](https://python-poetry.org/docs/) for platform-specific instructions.
+  Alternatively, refer to the [uv Documentation](https://docs.astral.sh/uv/) for platform-specific instructions.
 
 4. Install Project Dependencies  
-  Use Poetry to install all dependencies specified in the pyproject.toml file:
+  Use uv to create the virtual environment and install all dependencies from `uv.lock`:
 
   ```bash
-  poetry install
+  uv sync
   ```
 
-  This will create a virtual environment and install all the necessary packages for you to run and develop the Album Manager CLI.
+  Run commands inside the managed environment with `uv run`, for example:
+
+  ```bash
+  uv run python -m src.entrypoints.group_assets_non_interactive ./test-data ./test-data-grouped
+  uv run pytest
+  uv run ruff check .
+  uv run mypy .
+  ```
 
 ## 📜 Scripts Currently Developed
 The following section describes the various scripts which have been developed so far.  
@@ -166,8 +173,10 @@ If discrepancies are found:
 
 ### Code Quality Validation
 This project ensures high code quality and adherence to best practices using:
-- Ruff for linting 🧹
-- Mypy for static type checking 🧐
+- uv for dependency management and reproducible environments 📦
+- Ruff for linting and formatting 🧹
+- Mypy in strict mode for static type checking 🧐
+- Pytest with coverage for unit tests 🧪
 
 On every push to the main branch, automated checks run to validate code quality, catching errors before they become problems. This keeps the project clean, maintainable, and less likely to break your heart (or codebase).
 

@@ -1,8 +1,9 @@
 import mimetypes
-from typing import Any
-import ffmpeg  # type: ignore
 from datetime import datetime
 from pathlib import Path
+from typing import Any, cast
+
+import ffmpeg
 from tqdm import tqdm
 
 from src.constants.file_constants import UNCATEGORIZED_ALBUM
@@ -24,8 +25,7 @@ def is_video(directory: Path, file: str) -> bool:
 
 
 def get_video_info(video: str) -> dict[str, Any]:
-    video_information = ffmpeg.probe(video)
-    return video_information
+    return cast(dict[str, Any], ffmpeg.probe(video))
 
 
 def group_videos(videos: list[str]) -> dict[str, list[str]]:
@@ -43,9 +43,7 @@ def group_videos(videos: list[str]) -> dict[str, list[str]]:
             video_info.get("format", {}).get("tags", {}).get("creation_time", None)
         )
         if video_creation_time:
-            video_datetime = datetime.strptime(
-                video_creation_time, "%Y-%m-%dT%H:%M:%S.%fZ"
-            )
+            video_datetime = datetime.strptime(video_creation_time, "%Y-%m-%dT%H:%M:%S.%fZ")
             video_key = datetime.strftime(video_datetime, "%Y.%m.%d")
 
         if video_key not in videos_grouped:

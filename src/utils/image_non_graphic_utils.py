@@ -1,9 +1,10 @@
 import mimetypes
 from datetime import datetime
-from typing import Any
-from PIL import Image, ExifTags
 from pathlib import Path
-from pillow_heif import register_heif_opener  # type: ignore
+from typing import Any
+
+from PIL import ExifTags, Image
+from pillow_heif import register_heif_opener
 from tqdm import tqdm
 
 from src.constants.file_constants import UNCATEGORIZED_ALBUM

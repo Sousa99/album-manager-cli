@@ -57,9 +57,7 @@ def main() -> None:
     read_directory = Path(args.read).absolute()
     write_directory = Path(args.write).absolute()
     ledger_path = (
-        Path(args.ledger).absolute()
-        if args.ledger
-        else write_directory.joinpath("ledger.json")
+        Path(args.ledger).absolute() if args.ledger else write_directory.joinpath("ledger.json")
     )
     logger.trace("Some parameters were retrieved!")
 
@@ -84,12 +82,8 @@ def main() -> None:
         for dirpath, _, filenames in os.walk(read_directory)
         for filename in filenames
     ]
-    directory_images = list(
-        filter(lambda x: is_image(read_directory, x), directory_entries)
-    )
-    directory_videos = list(
-        filter(lambda x: is_video(read_directory, x), directory_entries)
-    )
+    directory_images = list(filter(lambda x: is_image(read_directory, x), directory_entries))
+    directory_videos = list(filter(lambda x: is_video(read_directory, x), directory_entries))
 
     logger.info(f"From directory '#{len(directory_images)}' images were found")
     logger.info(f"From directory '#{len(directory_videos)}' videos were found")

@@ -11,28 +11,33 @@ on:
 
 jobs:
   lint:
-    name: 🧹 Lint with Ruff
+    name: 🧹 Lint and Format with Ruff
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ${{ inputs.module }}
-    
+
     steps:
       - uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      
-      - name: Install and configure Poetry
-        uses: snok/install-poetry@v1
-      
-      - name: Install Dependencies
-        run: poetry install
 
-      - name: Run Ruff
-        run: poetry run ruff check .
+      - name: Install uv
+        uses: astral-sh/setup-uv@v9
+        with:
+          enable-cache: true
+
+      - name: Install Dependencies
+        run: uv sync --frozen
+
+      - name: Run Ruff Lint
+        run: uv run ruff check .
+
+      - name: Run Ruff Format Check
+        run: uv run ruff format --check .
 
   type-check:
     name: 🔍 Type Check with MyPy
@@ -40,23 +45,25 @@ jobs:
     defaults:
       run:
         working-directory: ${{ inputs.module }}
-    
+
     steps:
       - uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      
-      - name: Install and configure Poetry
-        uses: snok/install-poetry@v1
-      
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v9
+        with:
+          enable-cache: true
+
       - name: Install Dependencies
-        run: poetry install
+        run: uv sync --frozen
 
       - name: Run MyPy
-        run: poetry run mypy .
+        run: uv run mypy .
 
   test:
     name: 🧪 Test Suite
@@ -64,20 +71,22 @@ jobs:
     defaults:
       run:
         working-directory: ${{ inputs.module }}
-    
+
     steps:
       - uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      
-      - name: Install and configure Poetry
-        uses: snok/install-poetry@v1
-      
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v9
+        with:
+          enable-cache: true
+
       - name: Install Dependencies
-        run: poetry install
+        run: uv sync --frozen
 
       - name: Run Tests
-        run: poetry run pytest
+        run: uv run pytest

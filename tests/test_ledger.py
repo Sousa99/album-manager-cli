@@ -77,6 +77,10 @@ def test_backfill_indexes_existing_media_only(tmp_path: Path) -> None:
 
     assert stats.assets_processed == 1
     assert stats.assets_skipped == 0
+
+    second_stats = backfill_ledger(root, ledger_path)
+    assert second_stats.assets_processed == 0
+    assert second_stats.assets_skipped == 1
     ledger = Ledger.load(ledger_path)
     entries = list(ledger.entries.values())
     assert len(entries) == 1

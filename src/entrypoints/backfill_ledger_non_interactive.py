@@ -74,11 +74,7 @@ def main() -> None:
 
     args = parser.parse_args()
     root = Path(args.root).absolute()
-    ledger_path = (
-        Path(args.ledger).absolute()
-        if args.ledger
-        else root.joinpath("ledger.json")
-    )
+    ledger_path = Path(args.ledger).absolute() if args.ledger else root.joinpath("ledger.json")
 
     logger.debug("The following parameters are being used:")
     logger.debug(f"\tRoot Directory: {root}")
@@ -86,9 +82,7 @@ def main() -> None:
 
     if not root.is_dir():
         logger.error("Root directory does not exist or can't be accessed")
-        raise FileNotFoundError(
-            f"Root directory '{root}' does not exist or can't be accessed"
-        )
+        raise FileNotFoundError(f"Root directory '{root}' does not exist or can't be accessed")
 
     stats = backfill_ledger(root, ledger_path)
     stats.log_summary("Backfill ledger summary")

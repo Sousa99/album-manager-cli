@@ -1,34 +1,66 @@
-[tool.poetry]
+[project]
 name = "album-manager-cli"
-version = "0.1.0"
-description = "TBD"
-authors = ["Rodrigo Sousa <rod_sousa@hotmail.com>"]
+version = "0.7.1"
+description = "CLI tools to organize local photo and video albums"
+authors = [{ name = "Rodrigo Sousa", email = "rod_sousa@hotmail.com" }]
 license = "MIT"
+license-files = ["LICENSE"]
 readme = "README.md"
-packages = [
-  { include = "src" },
-  { include = "requirements.txt" },
-  { include = ".python-version" }
+requires-python = ">=3.13,<4"
+dependencies = [
+    "pillow==11.2.1",
+    "loguru==0.7.3",
+    "questionary==2.1.0",
+    "opencv-python==4.11.0.86",
+    "pillow-heif==0.22.0",
+    "ffmpeg-python==0.2.0",
+    "tqdm>=4.67.1,<5",
 ]
 
-[tool.poetry.dependencies]
-python = "^3.13"
-pillow = "11.2.1"
-loguru = "0.7.3"
-questionary = "2.1.0"
-opencv-python = "4.11.0.86"
-pillow-heif = "0.22.0"
-ffmpeg-python = "0.2.0"
-types-pillow = "10.2.0.20240822"
-tqdm = "^4.67.1"
+[project.urls]
+Repository = "https://github.com/Sousa99/album-manager-cli"
 
-[tool.poetry.group.dev.dependencies]
-ruff = "0.11.10"
-mypy = "1.15.0"
-pytest = "8.3.5"
-python-semantic-release = "9.21.1"
-types-tqdm = "^4.67.0.20250516"
+[dependency-groups]
+dev = [
+    "mypy>=1.15.0",
+    "pytest>=8.3.5",
+    "pytest-cov>=6.2.1",
+    "python-semantic-release>=9.21.1,<10",
+    "ruff>=0.11.10",
+    "types-pillow>=10.2.0.20240822",
+    "types-tqdm>=4.67.0.20250516",
+]
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "C4", "PIE", "RUF"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --cov=src --cov-report=term-missing"
+
+[tool.coverage.run]
+branch = true
+source = ["src"]
+
+[tool.coverage.report]
+show_missing = true

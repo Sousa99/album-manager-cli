@@ -1,11 +1,10 @@
 from dataclasses import dataclass
-from typing import Optional
 
 
 @dataclass
 class Album:
     date: str
-    name: Optional[str]
+    name: str | None
     asset_fullpaths: list[str]
 
     def get_qualified_name(

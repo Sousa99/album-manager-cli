@@ -3,15 +3,14 @@ import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TypeAlias
 
 from src.constants.file_constants import UNCATEGORIZED_ALBUM
 from src.utils.file_utils import hash_file
 
-LedgerEntryHash: TypeAlias = str
-AssetFilename: TypeAlias = str
-AlbumName: TypeAlias = str
-VersionKey: TypeAlias = tuple[AlbumName, AssetFilename]
+type LedgerEntryHash = str
+type AssetFilename = str
+type AlbumName = str
+type VersionKey = tuple[AlbumName, AssetFilename]
 
 LEDGER_FORMAT_VERSION = 1
 
@@ -96,23 +95,17 @@ class Ledger:
     ) -> bool:
         return version in self._versions.get((album_name, asset_filename), {})
 
-    def next_version_number(
-        self, album_name: AlbumName, asset_filename: AssetFilename
-    ) -> int:
+    def next_version_number(self, album_name: AlbumName, asset_filename: AssetFilename) -> int:
         versions = self._versions.get((album_name, asset_filename), {})
         if not versions:
             return 1
         return max(versions.values()) + 1
 
-    def get_number_file_version(
-        self, album_name: AlbumName, asset_filename: AssetFilename
-    ) -> int:
+    def get_number_file_version(self, album_name: AlbumName, asset_filename: AssetFilename) -> int:
         versions = self._versions.get((album_name, asset_filename), {})
         return len(versions)
 
-    def compute_version(
-        self, album_name: AlbumName, source: Path, read_directory: Path
-    ) -> str:
+    def compute_version(self, album_name: AlbumName, source: Path, read_directory: Path) -> str:
         """Compute the next version string for a given asset file in a specific album."""
 
         if album_name == UNCATEGORIZED_ALBUM:

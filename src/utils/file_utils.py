@@ -49,11 +49,7 @@ def iter_media_files(root: Path) -> Iterator[Path]:
     """Yield media files under root, skipping staging/recycle/system folders."""
 
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(
-            dirname
-            for dirname in dirnames
-            if not is_excluded_directory(dirname)
-        )
+        dirnames[:] = sorted(dirname for dirname in dirnames if not is_excluded_directory(dirname))
         for filename in sorted(filenames):
             if filename in EXCLUDED_FILENAMES:
                 continue

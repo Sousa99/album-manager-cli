@@ -1,7 +1,6 @@
-from dataclasses import asdict, dataclass, field
 import json
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Dict, List
 
 
 @dataclass
@@ -31,8 +30,8 @@ class Manifest:
 
     read: str
     write: str
-    albums: Dict[str, List[ManifestEntry]] = field(default_factory=dict)
-    repeats: List[ManifestEntry] = field(default_factory=list)
+    albums: dict[str, list[ManifestEntry]] = field(default_factory=dict)
+    repeats: list[ManifestEntry] = field(default_factory=list)
 
     def add_album_entry(self, album: str, manifest_entry: ManifestEntry) -> None:
         """Add a file copy entry to a specific album."""
@@ -57,12 +56,10 @@ class Manifest:
 
         read = raw_data["read"]
         write = raw_data["write"]
-        albums: Dict[str, List[ManifestEntry]] = {
+        albums: dict[str, list[ManifestEntry]] = {
             album: [ManifestEntry(**entry) for entry in entries]
             for album, entries in raw_data["albums"].items()
         }
-        repeats: List[ManifestEntry] = [
-            ManifestEntry(**entry) for entry in raw_data["repeats"]
-        ]
+        repeats: list[ManifestEntry] = [ManifestEntry(**entry) for entry in raw_data["repeats"]]
 
         return cls(read=read, write=write, albums=albums, repeats=repeats)

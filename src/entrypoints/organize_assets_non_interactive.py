@@ -108,9 +108,7 @@ def main() -> None:
     read_directory = Path(args.read).absolute()
     write_directory = Path(args.write).absolute()
     ledger_path = (
-        Path(args.ledger).absolute()
-        if args.ledger
-        else write_directory.joinpath("ledger.json")
+        Path(args.ledger).absolute() if args.ledger else write_directory.joinpath("ledger.json")
     )
 
     logger.debug("The following parameters are being used:")
@@ -129,9 +127,7 @@ def main() -> None:
     ledger_existed = ledger_path.exists()
     ledger = Ledger.load(ledger_path)
     if not ledger_existed:
-        logger.warning(
-            f"Ledger not found at '{ledger_path}', starting with an empty ledger"
-        )
+        logger.warning(f"Ledger not found at '{ledger_path}', starting with an empty ledger")
         logger.warning(
             "Run the backfill entrypoint on the destination first if it already contains media"
         )
@@ -155,11 +151,7 @@ def main() -> None:
             dynamic_ncols=True,
         )
         for album_date, assets in progress_bar_albums:
-            year = (
-                album_date.split(".")[0]
-                if FULL_DATE_RE.fullmatch(album_date)
-                else "UNKNOWN"
-            )
+            year = album_date.split(".")[0] if FULL_DATE_RE.fullmatch(album_date) else "UNKNOWN"
             album_path = write_directory.joinpath(year, album_date)
             logger.debug(f"Preparing to save album '{album_date}' in '{year}'")
 
@@ -177,9 +169,7 @@ def main() -> None:
                 stats.add_hashed(asset_size)
                 repeated_entry = ledger.get_entry(asset_hash)
                 if repeated_entry is not None:
-                    logger.debug(
-                        f"Asset '{asset}' is a repeat of a previous asset, skipping copy"
-                    )
+                    logger.debug(f"Asset '{asset}' is a repeat of a previous asset, skipping copy")
                     manifest.add_repeat_entry(
                         ManifestEntry(
                             source=str(asset),
@@ -218,9 +208,7 @@ def main() -> None:
                         version_number += 1
                         continue
 
-                    destination = album_path.joinpath(
-                        f"{base_stem}_{version}{base_suffix}"
-                    )
+                    destination = album_path.joinpath(f"{base_stem}_{version}{base_suffix}")
                     if destination.exists():
                         if hash_file(destination) == asset_hash:
                             ledger_entry = ledger.add_entry(
