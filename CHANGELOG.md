@@ -2,6 +2,21 @@
 
 <!-- version list -->
 
+## v0.8.2 (2027-01-01)
+
+### Bug Fixes
+
+- Handle checksum filenames with ./ prefix
+  ([#11](https://github.com/Sousa99/album-manager-cli/pull/11),
+  [`edf5783`](https://github.com/Sousa99/album-manager-cli/commit/edf57831a70067f745ac7833e2ce3066819859c5))
+
+### Chores
+
+- **deps**: Bump pillow from 11.2.1 to 13.0.0
+  ([#5](https://github.com/Sousa99/album-manager-cli/pull/5),
+  [`9fdb172`](https://github.com/Sousa99/album-manager-cli/commit/9fdb172a3d0b756f72bbdafc11759d2cc111d521))
+
+
 ## v0.8.1 (2027-01-01)
 
 ### Bug Fixes

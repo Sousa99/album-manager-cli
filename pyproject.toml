@@ -1,6 +1,6 @@
 [project]
 name = "album-manager-cli"
-version = "0.8.1"
+version = "0.8.2"
 description = "CLI tools to organize local photo and video albums"
 authors = [{ name = "Rodrigo Sousa", email = "rod_sousa@hotmail.com" }]
 license = "MIT"
