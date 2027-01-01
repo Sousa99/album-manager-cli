@@ -2,6 +2,56 @@
 
 <!-- version list -->
 
+## v0.8.1 (2027-01-01)
+
+### Bug Fixes
+
+- Keep release version lockfile and changelog in sync
+  ([#8](https://github.com/Sousa99/album-manager-cli/pull/8),
+  [`756bc2a`](https://github.com/Sousa99/album-manager-cli/commit/756bc2adebe6f59c0096e7af97a16f7728f30fef))
+
+- Push release commits over deploy-key SSH
+  ([#10](https://github.com/Sousa99/album-manager-cli/pull/10),
+  [`b403d48`](https://github.com/Sousa99/album-manager-cli/commit/b403d48405f11bc80a9ebeebdee724675c650372))
+
+- Use release deploy key with inherited secrets
+  ([#9](https://github.com/Sousa99/album-manager-cli/pull/9),
+  [`0759903`](https://github.com/Sousa99/album-manager-cli/commit/0759903ff4cb90d284dc14775e5bc8eeee4f78a5))
+
+### Chores
+
+- Make NAS updater independent of working directory
+  ([`0378ec9`](https://github.com/Sousa99/album-manager-cli/commit/0378ec9a4a03e8df667d4706851a4f18eed59527))
+
+- Prepare semantic-release v10 changelog updates
+  ([#7](https://github.com/Sousa99/album-manager-cli/pull/7),
+  [`01aba40`](https://github.com/Sousa99/album-manager-cli/commit/01aba40bfc1a2433a24381cfbcdeed427d9f10c7))
+
+- **deps**: Bump opencv-python from 4.11.0.86 to 5.1.0.95
+  ([#3](https://github.com/Sousa99/album-manager-cli/pull/3),
+  [`dd07b29`](https://github.com/Sousa99/album-manager-cli/commit/dd07b29d69749e5ef115743925a66de0a61d6a9b))
+
+- **deps**: Bump the github-actions group with 6 updates
+  ([#1](https://github.com/Sousa99/album-manager-cli/pull/1),
+  [`8ee127b`](https://github.com/Sousa99/album-manager-cli/commit/8ee127b635010c19991166ec0b289f639146245b))
+
+- **deps**: Bump the minor-and-patch group across 1 directory with 2 updates
+  ([#2](https://github.com/Sousa99/album-manager-cli/pull/2),
+  [`0c2cd87`](https://github.com/Sousa99/album-manager-cli/commit/0c2cd875352a2968adabc27d8b13f35db5e060fe))
+
+- **deps-dev**: Bump python-semantic-release from 9.21.2 to 10.7.0
+  ([#4](https://github.com/Sousa99/album-manager-cli/pull/4),
+  [`cf9a96d`](https://github.com/Sousa99/album-manager-cli/commit/cf9a96d6e49b698d3ca79ff9859a815d31a24b5a))
+
+### Continuous Integration
+
+- Fix Dependabot metadata output expression
+  ([`1671ad7`](https://github.com/Sousa99/album-manager-cli/commit/1671ad78b2d4504e660244805a80f28a52828a2c))
+
+- Run Dependabot auto-merge on pull_request
+  ([#6](https://github.com/Sousa99/album-manager-cli/pull/6),
+  [`8c17b1f`](https://github.com/Sousa99/album-manager-cli/commit/8c17b1fb025c24b40a9a4e158ffa6fb9190eba67))
+
 
 ## v0.8.0 (2027-01-01)
 
