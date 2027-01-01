@@ -14,9 +14,6 @@ jobs:
     name: 🚀 Release Project
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: ${{ inputs.module }}
 
     permissions:
       contents: write
@@ -37,28 +34,38 @@ jobs:
         with:
           enable-cache: true
 
+      - name: Configure release deploy key
+        env:
+          RELEASE_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$RELEASE_DEPLOY_KEY" > ~/.ssh/release_key
+          chmod 600 ~/.ssh/release_key
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          git config --global url."git@github.com:".insteadOf "https://github.com/"
+
+      - name: Install Dependencies
+        run: uv sync --frozen
+
       - name: Semantic Version Release
         id: release
-        uses: python-semantic-release/python-semantic-release@v10.7.0
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          git_committer_name: "github-actions"
-          git_committer_email: "actions@users.noreply.github.com"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIT_COMMIT_AUTHOR: "github-actions <actions@users.noreply.github.com>"
+          GIT_SSH_COMMAND: ssh -i ~/.ssh/release_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
+        run: |
+          git config user.name "github-actions"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          uv run semantic-release version
 
-      - name: Build Project
-        run: uv build
-
-      - name: Generate Checksums
-        run: cd dist && sha256sum *.whl *.tar.gz > checksums.txt
-
-      - name: Upload to GitHub Release Assets
-        uses: python-semantic-release/publish-action@v10.7.0
+      - name: Publish Release Assets
         if: steps.release.outputs.released == 'true'
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ steps.release.outputs.tag }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: uv run semantic-release publish --tag "${{ steps.release.outputs.tag }}"
 
       - name: Upload Distribution Artifacts
+        if: steps.release.outputs.released == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: distribution-artifacts
