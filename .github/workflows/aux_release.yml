@@ -42,7 +42,7 @@ jobs:
           printf '%s\n' "$RELEASE_DEPLOY_KEY" > ~/.ssh/release_key
           chmod 600 ~/.ssh/release_key
           ssh-keyscan github.com >> ~/.ssh/known_hosts
-          git config --global url."git@github.com:".insteadOf "https://github.com/"
+          git remote set-url origin "git@github.com:${GITHUB_REPOSITORY}.git"
 
       - name: Install Dependencies
         run: uv sync --frozen
