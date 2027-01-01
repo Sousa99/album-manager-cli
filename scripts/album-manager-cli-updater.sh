@@ -178,6 +178,7 @@ log "Current version is available at $CURRENT_LINK"
 if [ "$KEEP_VERSIONS" -gt 0 ] 2>/dev/null; then
   count=0
   while IFS= read -r old_dir; do
+    [ -d "$old_dir" ] || continue
     old_name=$(basename "$old_dir")
     [[ "$old_name" =~ ^${APP_NAME}-[0-9] ]] || continue
     count=$((count + 1))
