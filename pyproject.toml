@@ -1,6 +1,6 @@
 [project]
 name = "album-manager-cli"
-version = "0.7.1"
+version = "0.8.0"
 description = "CLI tools to organize local photo and video albums"
 authors = [{ name = "Rodrigo Sousa", email = "rod_sousa@hotmail.com" }]
 license = "MIT"
@@ -9,9 +9,9 @@ readme = "README.md"
 requires-python = ">=3.13,<4"
 dependencies = [
     "pillow==11.2.1",
-    "loguru==0.7.3",
-    "questionary==2.1.0",
-    "opencv-python==4.11.0.86",
+    "loguru==0.8.0",
+    "questionary==2.1.1",
+    "opencv-python==5.1.0.95",
     "pillow-heif==0.22.0",
     "ffmpeg-python==0.2.0",
     "tqdm>=4.67.1,<5",
