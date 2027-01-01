@@ -13,12 +13,9 @@ from src.models.ledger import Ledger, format_version, parse_version_number
 from src.models.manifest import Manifest, ManifestEntry
 from src.utils.file_utils import hash_file
 from src.utils.image_non_graphic_utils import group_images, is_image
+from src.utils.logging_utils import configure_logger
+from src.utils.stats import RunStats
 from src.utils.video_non_graphic_utils import group_videos, is_video
-
-logger_format = (
-    "<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> "
-    "[<level>{level: ^12}</level>] <level>{message}</level>"
-)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -52,13 +49,7 @@ def bump_version(
 def main() -> None:
     parser = build_parser()
 
-    # Logger configurations
-    logger.remove()
-    logger.add(
-        lambda msg: tqdm.write(msg, end=""),
-        format=logger_format,
-        colorize=True,
-    )
+    configure_logger()
     logger.info("Application starting up 🚀")
 
     # Retrieving parameters
@@ -136,13 +127,18 @@ def main() -> None:
 
     manifest = Manifest(str(read_directory), str(write_directory))
     ledger = Ledger.load(ledger_path)
-
-    copied_assets = 0
-    repeated_assets = 0
+    stats = RunStats(albums=len(albums))
 
     # For each album save in the appropriate folder the images
     with logging_redirect_tqdm():
-        progress_bar_albums = tqdm(albums, desc="Processing albums", leave=False)
+        progress_bar_albums = tqdm(
+            albums,
+            desc="Processing albums",
+            unit="album",
+            leave=False,
+            position=0,
+            dynamic_ncols=True,
+        )
         for album in progress_bar_albums:
             album_name = album.get_qualified_name()
             fully_qualified_album = album_name
@@ -151,14 +147,22 @@ def main() -> None:
             album_path = write_directory.joinpath(fully_qualified_album)
 
             progress_bar_assets = tqdm(
-                album.asset_fullpaths, desc="Processing assets", leave=False
+                album.asset_fullpaths,
+                desc="Processing assets",
+                unit="file",
+                leave=False,
+                position=1,
+                dynamic_ncols=True,
             )
             for asset_fullpath_str in progress_bar_assets:
                 asset_fullpath = Path(asset_fullpath_str)
                 asset_filename = asset_fullpath.name
                 asset_filename_stem = asset_fullpath.stem
                 asset_filename_suffix = asset_fullpath.suffix
+                asset_size = asset_fullpath.stat().st_size
+                stats.assets_scanned += 1
                 asset_hash = hash_file(asset_fullpath)
+                stats.add_hashed(asset_size)
 
                 repeated_entry = ledger.get_entry(asset_hash)
                 if repeated_entry:
@@ -174,7 +178,11 @@ def main() -> None:
                     )
 
                     manifest.add_repeat_entry(manifest_entry)
-                    repeated_assets += 1
+                    stats.assets_skipped += 1
+                    progress_bar_assets.set_postfix(
+                        copied=stats.assets_processed,
+                        skipped=stats.assets_skipped,
+                    )
                     continue
 
                 logger.debug(f"Processing asset '{asset_fullpath}'")
@@ -215,7 +223,7 @@ def main() -> None:
                                 destination=str(ledger_entry.destination),
                             )
                             manifest.add_repeat_entry(manifest_entry)
-                            repeated_assets += 1
+                            stats.assets_skipped += 1
                             skipped = True
                             break
                         asset_version = bump_version(
@@ -234,6 +242,12 @@ def main() -> None:
                 logger.debug("Album folder created")
 
                 shutil.copy2(asset_fullpath, asset_destination)
+                stats.assets_processed += 1
+                stats.add_copied(asset_size)
+                progress_bar_assets.set_postfix(
+                    copied=stats.assets_processed,
+                    skipped=stats.assets_skipped,
+                )
                 ledger_entry = ledger.add_entry(
                     album_name=album_name,
                     asset_filename=asset_filename,
@@ -250,16 +264,12 @@ def main() -> None:
                 )
 
                 manifest.add_album_entry(album_name, manifest_entry)
-                copied_assets += 1
 
             logger.debug("Album fully generated")
 
-    logger.info(f"Script saved '#{len(albums)}' albums")
-    logger.info(f"Copied '#{copied_assets}' assets")
-    logger.info(f"Skipped '#{repeated_assets}' repeated assets")
-
     ledger.save(ledger_path)
-    logger.info(f"Ledger saved to '{ledger_path}'")
+    logger.info(f"Ledger saved to '{ledger_path}' ({len(ledger.entries)} entries)")
+    stats.log_summary("Group assets summary")
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     manifest_file = f"manifest_{timestamp}.json"

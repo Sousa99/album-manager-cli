@@ -73,10 +73,10 @@ def test_backfill_indexes_existing_media_only(tmp_path: Path) -> None:
     (system / "thumb.jpg").write_bytes(b"thumbnail")
 
     ledger_path = root / "ledger.json"
-    indexed, known = backfill_ledger(root, ledger_path)
+    stats = backfill_ledger(root, ledger_path)
 
-    assert indexed == 1
-    assert known == 0
+    assert stats.assets_processed == 1
+    assert stats.assets_skipped == 0
     ledger = Ledger.load(ledger_path)
     entries = list(ledger.entries.values())
     assert len(entries) == 1

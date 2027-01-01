@@ -21,11 +21,8 @@ from src.utils.file_utils import (
     is_video_file,
     iter_media_files,
 )
-
-logger_format = (
-    "<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> "
-    "[<level>{level: ^12}</level>] <level>{message}</level>"
-)
+from src.utils.logging_utils import configure_logger
+from src.utils.stats import RunStats
 
 DATE_PREFIX_RE = re.compile(r"^(\d{4}\.\d{2}\.\d{2})(?:\D|$)")
 FULL_DATE_RE = re.compile(r"^\d{4}\.\d{2}\.\d{2}$")
@@ -104,12 +101,7 @@ def group_by_date_folders(
 def main() -> None:
     parser = build_parser()
 
-    logger.remove()
-    logger.add(
-        lambda msg: tqdm.write(msg, end=""),
-        format=logger_format,
-        colorize=True,
-    )
+    configure_logger()
     logger.info("Application starting up 🚀")
 
     args = parser.parse_args()
@@ -148,12 +140,19 @@ def main() -> None:
     logger.info(f"Script generated '#{len(grouped_assets)}' date groups")
 
     manifest = Manifest(str(read_directory), str(write_directory))
-    copied_assets = 0
-    repeated_assets = 0
+    stats = RunStats(
+        albums=len(grouped_assets),
+        assets_scanned=sum(len(assets) for assets in grouped_assets.values()),
+    )
 
     with logging_redirect_tqdm():
         progress_bar_albums = tqdm(
-            sorted(grouped_assets.items()), desc="Processing albums", leave=False
+            sorted(grouped_assets.items()),
+            desc="Processing albums",
+            unit="album",
+            leave=False,
+            position=0,
+            dynamic_ncols=True,
         )
         for album_date, assets in progress_bar_albums:
             year = (
@@ -165,10 +164,17 @@ def main() -> None:
             logger.debug(f"Preparing to save album '{album_date}' in '{year}'")
 
             progress_bar_assets = tqdm(
-                sorted(assets), desc="Processing assets", leave=False
+                sorted(assets),
+                desc="Processing assets",
+                unit="file",
+                leave=False,
+                position=1,
+                dynamic_ncols=True,
             )
             for asset in progress_bar_assets:
+                asset_size = asset.stat().st_size
                 asset_hash = hash_file(asset)
+                stats.add_hashed(asset_size)
                 repeated_entry = ledger.get_entry(asset_hash)
                 if repeated_entry is not None:
                     logger.debug(
@@ -182,7 +188,11 @@ def main() -> None:
                             destination=str(repeated_entry.destination),
                         )
                     )
-                    repeated_assets += 1
+                    stats.assets_skipped += 1
+                    progress_bar_assets.set_postfix(
+                        copied=stats.assets_processed,
+                        skipped=stats.assets_skipped,
+                    )
                     continue
 
                 base_filename, preferred_version = split_versioned_filename(asset.name)
@@ -229,7 +239,7 @@ def main() -> None:
                                     destination=str(ledger_entry.destination),
                                 )
                             )
-                            repeated_assets += 1
+                            stats.assets_skipped += 1
                             skipped = True
                             break
                         version_number += 1
@@ -241,6 +251,12 @@ def main() -> None:
 
                 album_path.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(asset, destination)
+                stats.assets_processed += 1
+                stats.add_copied(asset_size)
+                progress_bar_assets.set_postfix(
+                    copied=stats.assets_processed,
+                    skipped=stats.assets_skipped,
+                )
                 ledger_entry = ledger.add_entry(
                     album_name=album_date,
                     asset_filename=base_filename,
@@ -258,14 +274,10 @@ def main() -> None:
                         destination=str(ledger_entry.destination),
                     ),
                 )
-                copied_assets += 1
-
-    logger.info(f"Script saved '#{len(grouped_assets)}' albums")
-    logger.info(f"Copied '#{copied_assets}' assets")
-    logger.info(f"Skipped '#{repeated_assets}' repeated assets")
 
     ledger.save(ledger_path)
-    logger.info(f"Ledger saved to '{ledger_path}'")
+    logger.info(f"Ledger saved to '{ledger_path}' ({len(ledger.entries)} entries)")
+    stats.log_summary("Organize assets summary")
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     manifest_path = write_directory.joinpath(f"manifest_{timestamp}.json")
