@@ -68,3 +68,20 @@ def test_iter_media_files_skips_excluded_and_non_media(tmp_path: Path) -> None:
     (system / "thumb.jpg").write_bytes(b"ignored")
 
     assert list(iter_media_files(tmp_path)) == [media]
+
+
+def test_iter_media_files_respects_extra_excluded_directories(tmp_path: Path) -> None:
+    day = tmp_path / "2024.12.15"
+    day.mkdir()
+    kept = day / "IMG_1.jpg"
+    kept.write_bytes(b"keep")
+
+    others = tmp_path / "Others" / "Camera Roll"
+    others.mkdir(parents=True)
+    (others / "IMG_2.jpg").write_bytes(b"skip")
+
+    excluded = list(iter_media_files(tmp_path, ["Others"]))
+    assert excluded == [kept]
+
+    excluded_path = list(iter_media_files(tmp_path, ["Others/Camera Roll"]))
+    assert excluded_path == [kept]

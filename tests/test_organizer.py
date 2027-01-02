@@ -37,3 +37,44 @@ def test_group_by_date_folders_ignores_excluded_folders(tmp_path: Path) -> None:
         "2024.12.15": [first],
         "2024.12.16": [second],
     }
+
+
+def test_organize_dry_run_reports_plan_without_writing(tmp_path: Path) -> None:
+    from src.entrypoints.organize_assets_non_interactive import organize_assets
+
+    stage = tmp_path / "stage"
+    day = stage / "2024.12.15"
+    day.mkdir(parents=True)
+    media = day / "IMG_1_AM_0001.jpg"
+    media.write_bytes(b"new-content")
+    destination = tmp_path / "out"
+
+    stats = organize_assets(stage, destination, destination / "ledger.json", dry_run=True)
+
+    assert stats.assets_planned == 1
+    assert stats.assets_processed == 0
+    assert stats.bytes_planned == len(b"new-content")
+    assert not destination.exists()
+
+
+def test_organize_dry_run_reports_version_conflicts(tmp_path: Path) -> None:
+    from src.entrypoints.organize_assets_non_interactive import organize_assets
+
+    stage = tmp_path / "stage"
+    day = stage / "2024.12.15"
+    day.mkdir(parents=True)
+    media = day / "IMG_1_AM_0001.jpg"
+    media.write_bytes(b"new-content")
+
+    destination = tmp_path / "out"
+    existing_dir = destination / "2024" / "2024.12.15"
+    existing_dir.mkdir(parents=True)
+    existing = existing_dir / "IMG_1_AM_0001.jpg"
+    existing.write_bytes(b"old-content")
+
+    stats = organize_assets(stage, destination, destination / "ledger.json", dry_run=True)
+
+    assert stats.assets_planned == 1
+    assert stats.version_conflicts == 1
+    assert existing.read_bytes() == b"old-content"
+    assert not (destination / "ledger.json").exists()

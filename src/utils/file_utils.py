@@ -1,7 +1,7 @@
 import hashlib
 import mimetypes
 import os
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from pathlib import Path
 
 mimetypes.add_type("image/heic", ".heic")
@@ -45,14 +45,31 @@ def is_excluded_directory(name: str) -> bool:
     return name in EXCLUDED_DIRECTORY_NAMES or name.startswith(("_", "."))
 
 
-def iter_media_files(root: Path) -> Iterator[Path]:
+def iter_media_files(
+    root: Path,
+    excluded_directories: Collection[str] = (),
+) -> Iterator[Path]:
     """Yield media files under root, skipping staging/recycle/system folders."""
 
+    normalized_excluded = {
+        Path(item.strip("/")).as_posix() for item in excluded_directories if item.strip("/")
+    }
+
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(dirname for dirname in dirnames if not is_excluded_directory(dirname))
+        current = Path(dirpath)
+        kept_directories: list[str] = []
+        for dirname in sorted(dirnames):
+            if is_excluded_directory(dirname):
+                continue
+            relative = (current / dirname).relative_to(root).as_posix()
+            if dirname in normalized_excluded or relative in normalized_excluded:
+                continue
+            kept_directories.append(dirname)
+        dirnames[:] = kept_directories
+
         for filename in sorted(filenames):
             if filename in EXCLUDED_FILENAMES:
                 continue
-            candidate = Path(dirpath) / filename
+            candidate = current / filename
             if is_media_file(candidate):
                 yield candidate

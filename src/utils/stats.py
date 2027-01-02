@@ -31,11 +31,15 @@ class RunStats:
     albums: int = 0
     assets_scanned: int = 0
     assets_processed: int = 0
+    assets_planned: int = 0
     assets_skipped: int = 0
+    version_conflicts: int = 0
+    uncategorized_assets: int = 0
     mismatches: int = 0
     errors: int = 0
     bytes_hashed: int = 0
     bytes_copied: int = 0
+    bytes_planned: int = 0
 
     @property
     def elapsed_seconds(self) -> float:
@@ -47,6 +51,9 @@ class RunStats:
     def add_copied(self, size: int) -> None:
         self.bytes_copied += size
 
+    def add_planned(self, size: int) -> None:
+        self.bytes_planned += size
+
     def summary_lines(self) -> list[str]:
         lines = [f"Elapsed: {format_duration(self.elapsed_seconds)}"]
         if self.albums:
@@ -55,12 +62,20 @@ class RunStats:
             lines.append(f"Assets scanned: {self.assets_scanned}")
         if self.assets_processed:
             lines.append(f"Assets processed: {self.assets_processed}")
+        if self.assets_planned:
+            lines.append(f"Assets to copy: {self.assets_planned}")
         if self.assets_skipped:
             lines.append(f"Assets skipped: {self.assets_skipped}")
+        if self.version_conflicts:
+            lines.append(f"Version conflicts: {self.version_conflicts}")
+        if self.uncategorized_assets:
+            lines.append(f"Unknown-date assets: {self.uncategorized_assets}")
         if self.bytes_hashed:
             lines.append(f"Bytes hashed: {format_bytes(self.bytes_hashed)}")
         if self.bytes_copied:
             lines.append(f"Bytes copied: {format_bytes(self.bytes_copied)}")
+        if self.bytes_planned:
+            lines.append(f"Bytes to copy: {format_bytes(self.bytes_planned)}")
         if self.mismatches:
             lines.append(f"Mismatches: {self.mismatches}")
         if self.errors:
