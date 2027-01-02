@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v0.9.1 (2027-01-02)
+
+### Bug Fixes
+
+- Place undated assets flat in UNKNOWN root
+  ([#14](https://github.com/Sousa99/album-manager-cli/pull/14),
+  [`237241f`](https://github.com/Sousa99/album-manager-cli/commit/237241f25a9ce3540137022af364326201ce82a9))
+
+
 ## v0.9.0 (2027-01-02)
 
 ### Chores
