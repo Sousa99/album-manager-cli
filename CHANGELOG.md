@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v0.10.1 (2027-01-02)
+
+### Bug Fixes
+
+- Handle malformed media dates and document NAS workflow
+  ([#16](https://github.com/Sousa99/album-manager-cli/pull/16),
+  [`2ea04c0`](https://github.com/Sousa99/album-manager-cli/commit/2ea04c0e2580bec7b71cf8a2d401198dfcca47d9))
+
+
 ## v0.10.0 (2027-01-02)
 
 ### Features
