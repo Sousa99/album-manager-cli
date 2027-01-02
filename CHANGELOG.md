@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.10.0 (2027-01-02)
+
+### Features
+
+- Add group dry-run date report ([#15](https://github.com/Sousa99/album-manager-cli/pull/15),
+  [`0084d54`](https://github.com/Sousa99/album-manager-cli/commit/0084d5442374d163ce711d46444f2ba79aa32f09))
+
+
 ## v0.9.1 (2027-01-02)
 
 ### Bug Fixes
