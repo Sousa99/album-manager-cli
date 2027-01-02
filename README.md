@@ -68,19 +68,23 @@ Out-of-scope folders can be moved under `Others/` and excluded from archive inde
 uv run python -m src.entrypoints.backfill_ledger_non_interactive \
   /path/to/archive --exclude Others
 
-# 2. Split the new dump into day folders in a staging location
+# 2. Optionally inspect date grouping without copying
+uv run python -m src.entrypoints.group_assets_non_interactive \
+  /path/to/new-dump /path/to/staging --dry-run
+
+# 3. Split the new dump into day folders in a staging location
 uv run python -m src.entrypoints.group_assets_non_interactive \
   /path/to/new-dump /path/to/staging
 
-# 3. Review the full merge plan without writing anything
+# 4. Review the full merge plan without writing anything
 uv run python -m src.entrypoints.organize_assets_non_interactive \
   /path/to/staging /path/to/Photo\ Album --dry-run
 
-# 4. Optional: pilot a handful of folders into a temporary safeguard root
+# 5. Optional: pilot a handful of folders into a temporary safeguard root
 uv run python -m src.entrypoints.organize_assets_non_interactive \
   /path/to/staging /path/to/safeguard
 
-# 5. Once satisfied, organize into the real archive
+# 6. Once satisfied, organize into the real archive
 uv run python -m src.entrypoints.organize_assets_non_interactive \
   /path/to/staging /path/to/Photo\ Album
 ```
@@ -103,6 +107,12 @@ uv run python -m src.entrypoints.group_assets_non_interactive <read> <write>
 Options:
 
 - `--ledger PATH` — persistent ledger path (default: `<write>/ledger.json`)
+- `--dry-run` — identify dates and report counts/bytes without copying or writing metadata
+- `--check-duplicates` — with `--dry-run`, hash assets to report duplicates against the ledger (slow)
+- `--exclude DIR` — source directory name or relative path to skip (repeatable)
+
+Dry runs log per-date and per-source-folder media counts/bytes, including undated assets,
+and never create the destination, ledger, or manifest.
 
 Output layout:
 
