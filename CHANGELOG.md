@@ -2,6 +2,21 @@
 
 <!-- version list -->
 
+## v0.9.0 (2027-01-02)
+
+### Chores
+
+- Restrict NAS updater pruning to version directories
+  ([#12](https://github.com/Sousa99/album-manager-cli/pull/12),
+  [`18413de`](https://github.com/Sousa99/album-manager-cli/commit/18413de6074da7a7b8c5e10cb7de103ee03cc2c0))
+
+### Features
+
+- Add safe migration tooling for archive runs
+  ([#13](https://github.com/Sousa99/album-manager-cli/pull/13),
+  [`46d8ee5`](https://github.com/Sousa99/album-manager-cli/commit/46d8ee5aa3a8515e99b73854d8e35ba495e5cdb0))
+
+
 ## v0.8.2 (2027-01-01)
 
 ### Bug Fixes
