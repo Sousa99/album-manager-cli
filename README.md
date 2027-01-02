@@ -221,7 +221,8 @@ uv run pytest
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for commit conventions, pull request expectations
-and release process details.
+and release process details. For NAS operations, see
+[docs/NAS_IMAGE_PROCESSING.md](docs/NAS_IMAGE_PROCESSING.md).
 
 ## CI, releases and automation
 

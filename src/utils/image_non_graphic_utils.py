@@ -67,11 +67,14 @@ def group_images(images: list[str]) -> dict[str, list[str]]:
             image_exif = {}
 
         image_key = UNCATEGORIZED_ALBUM
-        if "DateTime" in image_exif:
-            image_datetime_str = image_exif["DateTime"]
-            image_datetime = parse_image_datetime(image_datetime_str)
-
-            image_key = datetime.strftime(image_datetime, "%Y.%m.%d")
+        image_datetime_str = image_exif.get("DateTime")
+        if isinstance(image_datetime_str, str):
+            try:
+                image_datetime = parse_image_datetime(image_datetime_str.strip())
+            except ValueError:
+                image_datetime = None
+            if image_datetime is not None:
+                image_key = datetime.strftime(image_datetime, "%Y.%m.%d")
 
         if image_key not in images_grouped:
             images_grouped[image_key] = []

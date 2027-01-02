@@ -42,9 +42,13 @@ def group_videos(videos: list[str]) -> dict[str, list[str]]:
         video_creation_time = (
             video_info.get("format", {}).get("tags", {}).get("creation_time", None)
         )
-        if video_creation_time:
-            video_datetime = datetime.strptime(video_creation_time, "%Y-%m-%dT%H:%M:%S.%fZ")
-            video_key = datetime.strftime(video_datetime, "%Y.%m.%d")
+        if isinstance(video_creation_time, str):
+            try:
+                video_datetime = datetime.fromisoformat(video_creation_time.replace("Z", "+00:00"))
+            except ValueError:
+                video_datetime = None
+            if video_datetime is not None:
+                video_key = datetime.strftime(video_datetime, "%Y.%m.%d")
 
         if video_key not in videos_grouped:
             videos_grouped[video_key] = []
