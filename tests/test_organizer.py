@@ -78,3 +78,20 @@ def test_organize_dry_run_reports_version_conflicts(tmp_path: Path) -> None:
     assert stats.version_conflicts == 1
     assert existing.read_bytes() == b"old-content"
     assert not (destination / "ledger.json").exists()
+
+
+def test_organize_places_undated_assets_flat_in_unknown_root(tmp_path: Path) -> None:
+    from src.entrypoints.organize_assets_non_interactive import organize_assets
+
+    stage = tmp_path / "stage"
+    unknown = stage / "UNKNOWN"
+    unknown.mkdir(parents=True)
+    (unknown / "photo.jpg").write_bytes(b"invalid-image-metadata")
+
+    destination = tmp_path / "out"
+    stats = organize_assets(stage, destination, destination / "ledger.json")
+
+    assert stats.uncategorized_assets == 1
+    assert stats.assets_processed == 1
+    assert (destination / "UNKNOWN" / "photo_AM_0001.jpg").is_file()
+    assert not (destination / "UNKNOWN" / "UNKNOWN").exists()
