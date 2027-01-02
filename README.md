@@ -164,7 +164,8 @@ Behavior:
 - Existing destination files are never overwritten.
 - Identical content already present in the destination is skipped.
 - Conflicting filenames get the next free `_AM_000N` version.
-- Files not under a date-named folder fall back to metadata-based date grouping.
+- Files not under a date-named folder fall back to metadata-based date grouping; assets
+  that still have no parseable date are written flat under `<write>/UNKNOWN/`.
 - Real runs hold `.album-manager-cli.lock` in the destination root; dry runs are read-only
   and write neither files nor metadata.
 - Dry-run summaries report assets to copy, duplicates skipped, version conflicts,

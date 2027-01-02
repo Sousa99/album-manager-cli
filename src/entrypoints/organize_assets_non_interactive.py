@@ -170,11 +170,14 @@ def organize_assets(
             dynamic_ncols=True,
         )
         for album_date, assets in progress_bar_albums:
-            year = album_date.split(".")[0] if FULL_DATE_RE.fullmatch(album_date) else "UNKNOWN"
-            if not FULL_DATE_RE.fullmatch(album_date):
+            if FULL_DATE_RE.fullmatch(album_date):
+                year = album_date.split(".")[0]
+                album_path = write_directory.joinpath(year, album_date)
+                logger.debug(f"Preparing to save album '{album_date}' in '{year}'")
+            else:
                 stats.uncategorized_assets += len(assets)
-            album_path = write_directory.joinpath(year, album_date)
-            logger.debug(f"Preparing to save album '{album_date}' in '{year}'")
+                album_path = write_directory.joinpath(album_date)
+                logger.debug(f"Preparing to save undated assets at '{album_path}'")
 
             progress_bar_assets = tqdm(
                 sorted(assets),
