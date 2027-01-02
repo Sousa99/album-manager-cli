@@ -61,27 +61,34 @@ uv run python -m src.entrypoints.group_assets_non_interactive --help
 
 ## Recommended workflow
 
-For a new dump of photos:
+Out-of-scope folders can be moved under `Others/` and excluded from archive indexing.
 
 ```bash
 # 1. One-time: index the archive that already exists
-uv run python -m src.entrypoints.backfill_ledger_non_interactive /path/to/archive
+uv run python -m src.entrypoints.backfill_ledger_non_interactive \
+  /path/to/archive --exclude Others
 
 # 2. Split the new dump into day folders in a staging location
 uv run python -m src.entrypoints.group_assets_non_interactive \
   /path/to/new-dump /path/to/staging
 
-# 3. Validate the merge into a safeguard folder first
+# 3. Review the full merge plan without writing anything
+uv run python -m src.entrypoints.organize_assets_non_interactive \
+  /path/to/staging /path/to/Photo\ Album --dry-run
+
+# 4. Optional: pilot a handful of folders into a temporary safeguard root
 uv run python -m src.entrypoints.organize_assets_non_interactive \
   /path/to/staging /path/to/safeguard
 
-# 4. Once satisfied, organize into the real archive
+# 5. Once satisfied, organize into the real archive
 uv run python -m src.entrypoints.organize_assets_non_interactive \
   /path/to/staging /path/to/Photo\ Album
 ```
 
-The destination for steps 3/4 is configurable, and each destination keeps its own
-`ledger.json` unless `--ledger` is provided.
+The destination is configurable, and each destination keeps its own `ledger.json`
+unless `--ledger` is provided. A safeguard folder has its own ledger; use `--dry-run`
+against the real archive to preview deduplication against the archive ledger without
+modifying it.
 
 ## Commands
 
@@ -125,9 +132,12 @@ uv run python -m src.entrypoints.backfill_ledger_non_interactive <root>
 Options:
 
 - `--ledger PATH` — ledger path (default: `<root>/ledger.json`)
+- `--exclude DIR` — directory name or relative path to skip (repeatable, e.g. `Others`)
+- `--checkpoint-every N` — save ledger progress every N newly indexed files (default: 500)
 
 By default, staging/system directories (`_*`, `#recycle`, `@eaDir`, hidden folders) and
-non-media files are skipped. Re-running is safe and reports already-known assets.
+non-media files are skipped. Re-running is safe and reports already-known assets. The
+run holds `.album-manager-cli.lock` in the root to prevent overlapping operations.
 
 ### Organize assets by year
 
@@ -145,6 +155,9 @@ uv run python -m src.entrypoints.organize_assets_non_interactive <read> <write>
 Options:
 
 - `--ledger PATH` — ledger path (default: `<write>/ledger.json`)
+- `--dry-run` — report planned copies, duplicates, conflicts and bytes without writing
+- `--exclude DIR` — source directory name or relative path to skip (repeatable)
+- `--checkpoint-every N` — save ledger progress every N processed files (default: 500)
 
 Behavior:
 
@@ -152,6 +165,10 @@ Behavior:
 - Identical content already present in the destination is skipped.
 - Conflicting filenames get the next free `_AM_000N` version.
 - Files not under a date-named folder fall back to metadata-based date grouping.
+- Real runs hold `.album-manager-cli.lock` in the destination root; dry runs are read-only
+  and write neither files nor metadata.
+- Dry-run summaries report assets to copy, duplicates skipped, version conflicts,
+  unknown-date assets and bytes needed.
 
 ### Analyze manifest
 
@@ -171,6 +188,9 @@ and elapsed time.
   ledger and the filesystem.
 - Progress bars include live copied/skipped/known counters.
 - Every run finishes with a summary showing counts, bytes processed and elapsed time.
+- Long backfill/organize runs checkpoint ledger progress; `--dry-run` previews organize
+  plans without touching the destination.
+- Real backfill/organize runs use `.album-manager-cli.lock` to prevent concurrent runs.
 - Generated metadata files: `ledger.json` and `manifest_yyyyMMdd_HHmmss.json`.
 
 ## Development
@@ -197,11 +217,11 @@ and release process details.
 - **Pull requests** run Ruff lint/format, strict mypy and pytest with coverage.
 - **Pushes to `main`** run the same quality gates, then trigger the release workflow.
 - **Releases** use Python Semantic Release with Conventional Commits. The workflow
-  updates `pyproject.toml`, regenerates `CHANGELOG.md`, creates the version tag and
-  GitHub release, builds the distribution with `uv build`, and uploads artifacts.
+  updates `pyproject.toml`, `uv.lock` and `CHANGELOG.md`, creates the version tag and
+  GitHub release, builds the distribution, generates checksums, and uploads artifacts.
+  Automated release commits push to protected `main` using a repository deploy key.
 - **Dependabot** opens grouped updates for uv dependencies and GitHub Actions. Non-major
-  updates auto-merge once required branch checks pass (configure repository auto-merge
-  and branch protection on `main` after the first CI run).
+  updates auto-merge once required branch checks pass.
 - **pre-commit** mirrors the local Ruff and mypy checks and runs pytest on pre-push.
 
 ### NAS auto-update

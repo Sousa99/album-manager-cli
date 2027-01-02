@@ -1,6 +1,8 @@
 import argparse
+import copy
 import re
 import shutil
+from collections.abc import Collection
 from datetime import datetime
 from pathlib import Path
 
@@ -21,6 +23,7 @@ from src.utils.file_utils import (
     is_video_file,
     iter_media_files,
 )
+from src.utils.lock_utils import DEFAULT_LOCK_FILENAME, RunLock
 from src.utils.logging_utils import configure_logger
 from src.utils.stats import RunStats
 
@@ -47,6 +50,25 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Path to the persistent ledger (defaults to <write>/ledger.json)",
     )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Report what would happen without copying files or writing metadata",
+    )
+    parser.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        metavar="DIR",
+        help="Source directory name or relative path to exclude (repeatable)",
+    )
+    parser.add_argument(
+        "--checkpoint-every",
+        type=int,
+        default=500,
+        metavar="N",
+        help="Save ledger progress every N processed files (default: 500)",
+    )
     return parser
 
 
@@ -63,11 +85,12 @@ def extract_album_date(file_path: Path, read_directory: Path) -> str | None:
 
 def group_by_date_folders(
     read_directory: Path,
+    excluded_directories: Collection[str] = (),
 ) -> dict[str, list[Path]]:
     grouped: dict[str, list[Path]] = {}
     unmatched: list[Path] = []
 
-    for media_path in iter_media_files(read_directory):
+    for media_path in iter_media_files(read_directory, excluded_directories):
         album_date = extract_album_date(media_path, read_directory)
         if album_date is None:
             unmatched.append(media_path)
@@ -98,31 +121,17 @@ def group_by_date_folders(
     return grouped
 
 
-def main() -> None:
-    parser = build_parser()
-
-    configure_logger()
-    logger.info("Application starting up 🚀")
-
-    args = parser.parse_args()
-    read_directory = Path(args.read).absolute()
-    write_directory = Path(args.write).absolute()
-    ledger_path = (
-        Path(args.ledger).absolute() if args.ledger else write_directory.joinpath("ledger.json")
-    )
-
-    logger.debug("The following parameters are being used:")
-    logger.debug(f"\tRead Directory: {read_directory}")
-    logger.debug(f"\tWrite Directory: {write_directory}")
-    logger.debug(f"\tLedger: {ledger_path}")
-
-    if not read_directory.is_dir():
-        logger.error("Read directory does not exist or can't be accessed")
-        raise FileNotFoundError(
-            f"Read directory '{read_directory}' does not exist or can't be accessed"
-        )
-
-    write_directory.mkdir(parents=True, exist_ok=True)
+def organize_assets(
+    read_directory: Path,
+    write_directory: Path,
+    ledger_path: Path,
+    *,
+    dry_run: bool = False,
+    excluded_directories: Collection[str] = (),
+    checkpoint_every: int = 500,
+) -> RunStats:
+    if not dry_run:
+        write_directory.mkdir(parents=True, exist_ok=True)
 
     ledger_existed = ledger_path.exists()
     ledger = Ledger.load(ledger_path)
@@ -132,7 +141,7 @@ def main() -> None:
             "Run the backfill entrypoint on the destination first if it already contains media"
         )
 
-    grouped_assets = group_by_date_folders(read_directory)
+    grouped_assets = group_by_date_folders(read_directory, excluded_directories)
     logger.info(f"Script generated '#{len(grouped_assets)}' date groups")
 
     manifest = Manifest(str(read_directory), str(write_directory))
@@ -140,6 +149,16 @@ def main() -> None:
         albums=len(grouped_assets),
         assets_scanned=sum(len(assets) for assets in grouped_assets.values()),
     )
+    working_ledger = copy.deepcopy(ledger) if dry_run else ledger
+    since_checkpoint = 0
+
+    def postfix() -> dict[str, int]:
+        values = {"skipped": stats.assets_skipped}
+        if dry_run:
+            values["planned"] = stats.assets_planned
+        else:
+            values["copied"] = stats.assets_processed
+        return values
 
     with logging_redirect_tqdm():
         progress_bar_albums = tqdm(
@@ -152,6 +171,8 @@ def main() -> None:
         )
         for album_date, assets in progress_bar_albums:
             year = album_date.split(".")[0] if FULL_DATE_RE.fullmatch(album_date) else "UNKNOWN"
+            if not FULL_DATE_RE.fullmatch(album_date):
+                stats.uncategorized_assets += len(assets)
             album_path = write_directory.joinpath(year, album_date)
             logger.debug(f"Preparing to save album '{album_date}' in '{year}'")
 
@@ -167,7 +188,7 @@ def main() -> None:
                 asset_size = asset.stat().st_size
                 asset_hash = hash_file(asset)
                 stats.add_hashed(asset_size)
-                repeated_entry = ledger.get_entry(asset_hash)
+                repeated_entry = working_ledger.get_entry(asset_hash)
                 if repeated_entry is not None:
                     logger.debug(f"Asset '{asset}' is a repeat of a previous asset, skipping copy")
                     manifest.add_repeat_entry(
@@ -179,10 +200,7 @@ def main() -> None:
                         )
                     )
                     stats.assets_skipped += 1
-                    progress_bar_assets.set_postfix(
-                        copied=stats.assets_processed,
-                        skipped=stats.assets_skipped,
-                    )
+                    progress_bar_assets.set_postfix(postfix())
                     continue
 
                 base_filename, preferred_version = split_versioned_filename(asset.name)
@@ -198,20 +216,22 @@ def main() -> None:
                 version_number = (
                     preferred_number
                     if preferred_number is not None
-                    else ledger.next_version_number(album_date, base_filename)
+                    else working_ledger.next_version_number(album_date, base_filename)
                 )
 
                 skipped = False
+                version_conflict = False
                 while True:
                     version = format_version(version_number)
-                    if ledger.has_version(album_date, base_filename, version):
+                    if working_ledger.has_version(album_date, base_filename, version):
+                        version_conflict = True
                         version_number += 1
                         continue
 
                     destination = album_path.joinpath(f"{base_stem}_{version}{base_suffix}")
                     if destination.exists():
                         if hash_file(destination) == asset_hash:
-                            ledger_entry = ledger.add_entry(
+                            ledger_entry = working_ledger.add_entry(
                                 album_name=album_date,
                                 asset_filename=base_filename,
                                 asset_version=version,
@@ -230,22 +250,23 @@ def main() -> None:
                             stats.assets_skipped += 1
                             skipped = True
                             break
+                        version_conflict = True
                         version_number += 1
                         continue
                     break
 
+                if version_conflict:
+                    stats.version_conflicts += 1
+
                 if skipped:
+                    progress_bar_assets.set_postfix(postfix())
                     continue
 
-                album_path.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(asset, destination)
-                stats.assets_processed += 1
-                stats.add_copied(asset_size)
-                progress_bar_assets.set_postfix(
-                    copied=stats.assets_processed,
-                    skipped=stats.assets_skipped,
-                )
-                ledger_entry = ledger.add_entry(
+                if not dry_run:
+                    album_path.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(asset, destination)
+
+                ledger_entry = working_ledger.add_entry(
                     album_name=album_date,
                     asset_filename=base_filename,
                     asset_version=version,
@@ -263,13 +284,84 @@ def main() -> None:
                     ),
                 )
 
-    ledger.save(ledger_path)
-    logger.info(f"Ledger saved to '{ledger_path}' ({len(ledger.entries)} entries)")
-    stats.log_summary("Organize assets summary")
+                if dry_run:
+                    stats.assets_planned += 1
+                    stats.add_planned(asset_size)
+                else:
+                    stats.assets_processed += 1
+                    stats.add_copied(asset_size)
+                    since_checkpoint += 1
+                    if since_checkpoint >= checkpoint_every:
+                        working_ledger.save(ledger_path)
+                        logger.debug(f"Checkpoint saved to '{ledger_path}'")
+                        since_checkpoint = 0
+
+                progress_bar_assets.set_postfix(postfix())
+
+    if dry_run:
+        logger.info("Dry run completed: no files copied and no ledger or manifest written")
+        stats.log_summary("Organize dry-run summary")
+        return stats
+
+    working_ledger.save(ledger_path)
+    logger.info(f"Ledger saved to '{ledger_path}' ({len(working_ledger.entries)} entries)")
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     manifest_path = write_directory.joinpath(f"manifest_{timestamp}.json")
     manifest.save(manifest_path)
+    stats.log_summary("Organize assets summary")
+    return stats
+
+
+def main() -> None:
+    parser = build_parser()
+
+    configure_logger()
+    logger.info("Application starting up 🚀")
+
+    args = parser.parse_args()
+    read_directory = Path(args.read).absolute()
+    write_directory = Path(args.write).absolute()
+    if args.checkpoint_every < 1:
+        parser.error("--checkpoint-every must be a positive integer")
+    ledger_path = (
+        Path(args.ledger).absolute() if args.ledger else write_directory.joinpath("ledger.json")
+    )
+
+    logger.debug("The following parameters are being used:")
+    logger.debug(f"\tRead Directory: {read_directory}")
+    logger.debug(f"\tWrite Directory: {write_directory}")
+    logger.debug(f"\tLedger: {ledger_path}")
+    logger.debug(f"\tDry Run: {args.dry_run}")
+    if args.exclude:
+        logger.debug(f"\tExcluded Directories: {args.exclude}")
+
+    if not read_directory.is_dir():
+        logger.error("Read directory does not exist or can't be accessed")
+        raise FileNotFoundError(
+            f"Read directory '{read_directory}' does not exist or can't be accessed"
+        )
+
+    if args.dry_run:
+        organize_assets(
+            read_directory,
+            write_directory,
+            ledger_path,
+            dry_run=True,
+            excluded_directories=args.exclude,
+            checkpoint_every=args.checkpoint_every,
+        )
+        return
+
+    write_directory.mkdir(parents=True, exist_ok=True)
+    with RunLock(write_directory.joinpath(DEFAULT_LOCK_FILENAME)):
+        organize_assets(
+            read_directory,
+            write_directory,
+            ledger_path,
+            excluded_directories=args.exclude,
+            checkpoint_every=args.checkpoint_every,
+        )
 
 
 if __name__ == "__main__":
